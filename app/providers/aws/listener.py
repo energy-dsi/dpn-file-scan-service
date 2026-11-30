@@ -20,7 +20,6 @@ from app.providers.aws.processor import (
 )
 
 from app.telemetry import tracer, logger, messages_processed, processing_time
-from app.telemetry.labels import metric_attributes
 
 POLL_INTERVAL_SECONDS = 10
 
@@ -32,22 +31,22 @@ def _handle_message(message, receive_span):
 
         span.set_attribute("SQS.message_id", str(message.get("MessageId")))
 
-        logger.info("SQS Message: %s", message, extra={"event": "message_received"})
+        logger.info("SQS Message: %s", message)
 
         try:
             process_message(message)
-            messages_processed.add(1, metric_attributes())
+            messages_processed.add(1)
         except Exception as ex:
             span.record_exception(ex)
             span.set_status(Status(StatusCode.ERROR))
-            logger.exception("Message processing failed.", extra={"event": "message_failed"})
+            logger.exception("Message processing failed.")
 
     try:
         delete_message(message["ReceiptHandle"])
     except Exception as ex:
         receive_span.record_exception(ex)
         receive_span.set_status(Status(StatusCode.ERROR))
-        logger.exception("Failed to delete message from queue.", extra={"event": "message_delete_failed"})
+        logger.exception("Failed to delete message from queue.")
 
 
 def _poll_once(receive_span):
@@ -69,7 +68,7 @@ def _poll_once(receive_span):
 
 def start_aws_listener():
 
-    logger.info("AWS SQS listener started.", extra={"event": "listener_started"})
+    logger.info("AWS SQS listener started.")
 
     while True:
 
@@ -85,11 +84,10 @@ def start_aws_listener():
             except Exception as ex:
                 receive_span.record_exception(ex)
                 receive_span.set_status(Status(StatusCode.ERROR))
-                logger.exception("SQS listener loop failed, retrying.", extra={"event": "listener_loop_failed"})
+                logger.exception("SQS listener loop failed, retrying.")
                 time.sleep(POLL_INTERVAL_SECONDS)
 
             finally:
                 processing_time.record(
-                    (time.perf_counter() - start_time) * 1000,
-                    metric_attributes(),
+                    (time.perf_counter() - start_time) * 1000
                 )

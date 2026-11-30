@@ -29,7 +29,6 @@ from opentelemetry.sdk._logs.export import (
     BatchLogRecordProcessor,
 )
 
-from app.telemetry.logging import OTELJsonFormatter
 from app.telemetry.resource import resource
 from app.telemetry import otel_truststore
 from app.telemetry import otel_oauth
@@ -185,24 +184,17 @@ def configure_telemetry():
     if not Settings.ENABLE_TELEMETRY:
         return
 
-    # Make the resolved-endpoint log call below actually visible. The app's
-    # own loggers ("app.*", incl. this module) log at INFO and the root logger
-    # (third-party/cloud SDKs: azure, botocore, google, ...) stays at WARNING,
-    # so SDKs cannot dump multi-line request/response logs to stdout on any
-    # cloud. The root logger also gets a console handler if it has none yet
+    # Make the resolved-endpoint log call below actually visible: raise the
+    # root logger to INFO, and give it a console handler if it has none yet
     # (the OTEL LoggingHandler is only attached further down, once the log
-    # exporter exists - too late for this startup-validation log), using the
-    # same single-line JSON formatter as the service logger. Without both a
-    # level AND a handler, the record is silently dropped (Python's "handler
-    # of last resort" only surfaces WARNING+), defeating the "log resolved
-    # protocol/host/port/endpoint at startup" requirement.
-    logging.getLogger("app").setLevel(logging.INFO)
+    # exporter exists - too late for this startup-validation log). Without
+    # both a level AND a handler here, the record is silently dropped
+    # (Python's "handler of last resort" only surfaces WARNING+), defeating
+    # the "log resolved protocol/host/port/endpoint at startup" requirement.
     root_logger = logging.getLogger()
-    root_logger.setLevel(logging.WARNING)
+    root_logger.setLevel(logging.INFO)
     if not root_logger.handlers:
-        root_handler = logging.StreamHandler()
-        root_handler.setFormatter(OTELJsonFormatter())
-        root_logger.addHandler(root_handler)
+        root_logger.addHandler(logging.StreamHandler())
 
     #
     # Protocol/scheme/host/port, all resolved in one place (see
@@ -291,9 +283,6 @@ def configure_telemetry():
     # Attach OpenTelemetry LoggingHandler
     #
 
-    # No formatter: the OTLP body is just the message, same as the service
-    # logger's OTEL handler (app/telemetry/logging.py); the JSON line is for
-    # the console handler only.
     otel_handler = LoggingHandler(logger_provider=logger_provider)
 
     root_logger = logging.getLogger()

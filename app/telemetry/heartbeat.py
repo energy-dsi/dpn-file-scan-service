@@ -8,11 +8,9 @@ the service is alive.
 import threading
 import time
 
-from app.config.settings import Settings
 from app.telemetry.tracing import tracer
 from app.telemetry.metrics import heartbeat_counter
 from app.telemetry.logging import logger
-from app.telemetry.labels import metric_attributes
 
 
 def heartbeat_worker(interval: int = 60):
@@ -26,19 +24,17 @@ def heartbeat_worker(interval: int = 60):
 
             span.set_attribute("heartbeat.interval", interval)
 
-            span.set_attribute("component", Settings.COMPONENT_NAME)
+            span.set_attribute("component", "file-scan-service")
 
-            logger.info("Heartbeat: Service heartbeat", extra={"event": "heartbeat"})
+            logger.info("Heartbeat: Service heartbeat")
 
             heartbeat_counter.add(
                 1,
-                metric_attributes(
-                    **{
-                        "component": Settings.COMPONENT_NAME,
-                        "component.type": "ServiceBusListener",
-                        "status": "UP",
-                    }
-                ),
+                {
+                    "component": "file-scan-service",
+                    "component.type": "ServiceBusListener",
+                    "status": "UP",
+                },
             )
 
         time.sleep(interval)

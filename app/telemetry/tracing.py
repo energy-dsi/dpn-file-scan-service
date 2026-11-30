@@ -1,6 +1,5 @@
 from opentelemetry import trace
 
-from app.config.settings import Settings
 
 
-tracer = trace.get_tracer(Settings.COMPONENT_NAME)
+tracer = trace.get_tracer("file-scan-service")
