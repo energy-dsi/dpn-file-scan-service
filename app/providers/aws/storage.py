@@ -32,7 +32,7 @@ def copy_object(file_name, source_bucket=None):
                 Bucket=Settings.S3_BUCKET_OUTBOUND,
                 Key=file_name,
             )
-            logger.info("S3 copy done.")
+            logger.info("S3 copy done.", extra={"event": "s3_copied"})
         except Exception as ex:
             span.record_exception(ex)
             span.set_status(Status(StatusCode.ERROR))
@@ -42,6 +42,7 @@ def copy_object(file_name, source_bucket=None):
                 file_name,
                 Settings.S3_BUCKET_OUTBOUND,
                 file_name,
+                extra={"event": "s3_copy_failed"},
             )
             raise
 
@@ -58,7 +59,7 @@ def delete_source(file_name, bucket=None):
                 Bucket=bucket or Settings.S3_BUCKET_INBOUND,
                 Key=file_name,
             )
-            logger.info("S3 delete done.")
+            logger.info("S3 delete done.", extra={"event": "s3_deleted"})
         except Exception as ex:
             span.record_exception(ex)
             span.set_status(Status(StatusCode.ERROR))
@@ -66,6 +67,7 @@ def delete_source(file_name, bucket=None):
                 "S3 delete failed (%s/%s).",
                 bucket or Settings.S3_BUCKET_INBOUND,
                 file_name,
+                extra={"event": "s3_delete_failed"},
             )
             raise
 
@@ -88,7 +90,7 @@ def quarantine(file_name, source_bucket=None):
                 Bucket=Settings.S3_BUCKET_QUARANTINE,
                 Key=file_name,
             )
-            logger.info("S3 quarantine copy done.")
+            logger.info("S3 quarantine copy done.", extra={"event": "s3_quarantined"})
         except Exception as ex:
             span.record_exception(ex)
             span.set_status(Status(StatusCode.ERROR))
@@ -98,6 +100,7 @@ def quarantine(file_name, source_bucket=None):
                 file_name,
                 Settings.S3_BUCKET_QUARANTINE,
                 file_name,
+                extra={"event": "s3_quarantine_failed"},
             )
             raise
 

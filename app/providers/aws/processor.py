@@ -5,6 +5,7 @@ from opentelemetry.trace import Status
 from opentelemetry.trace import StatusCode
 from app.config.settings import Settings
 
+from app.telemetry.labels import metric_attributes
 from app.telemetry import (
     tracer,
     logger,
@@ -69,7 +70,7 @@ def parse_message(message):
         destination_location = (
             f"{Settings.S3_BUCKET_OUTBOUND}/{file_name}"
         )
-        
+
         span.set_attribute("file.name", file_name)
 
         span.set_attribute("scan.result", scan_result)
@@ -100,22 +101,24 @@ def process_clean_file(
         logger.info(
             "Copying clean file %s",
             file_name,
+            extra={"event": "file_copy_started"},
         )
 
         copy_object(file_name, source_bucket=bucket_name)
 
         delete_source(file_name, bucket=bucket_name)
 
-        files_copied.add(1)
+        files_copied.add(1, metric_attributes())
 
         logger.info(
             "Copied %s successfully",
             file_name,
             extra={
+                "event": "file_copied",
                 "file_name": file_name,
                 "scan_result": scan_result,
-                "source": source_location,
-                "destination": destination_location,
+                "source_location": source_location,
+                "destination_location": destination_location,
             },
         )
 
@@ -132,24 +135,26 @@ def process_malicious_file(
 
     with tracer.start_as_current_span("process_malicious_file"):
 
-        malicious_files.add(1)
+        malicious_files.add(1, metric_attributes())
 
         logger.warning(
             "Malicious file detected %s",
             file_name,
+            extra={"event": "malicious_file_detected"},
         )
 
-        #quarantine(file_name, source_bucket=bucket_name)
-        delete_source(file_name, bucket=bucket_name)
+        quarantine(file_name, source_bucket=bucket_name)
+        #delete_source(file_name, bucket=bucket_name)
 
         logger.warning(
 
-            "Malicious File Deleted",
+            "Malicious File Quarantined",
 
             extra={
+                "event": "malicious_file_deleted",
                 "file_name": file_name,
                 "scan_result": scan_result,
-                "source": source_location,
+                "source_location": source_location,
             },
         )
 
@@ -184,6 +189,7 @@ def process_message(message):
                     "Scan for %s did not complete (status=%s), skipping.",
                     file_name,
                     scan_status,
+                    extra={"event": "scan_incomplete"},
                 )
 
             elif scan_result == SCAN_RESULT_NO_THREATS:
@@ -211,7 +217,7 @@ def process_message(message):
 
             span.set_status(Status(StatusCode.ERROR))
 
-            logger.exception("Message processing failed.")
+            logger.exception("Message processing failed.", extra={"event": "message_failed"})
 
             raise
 
@@ -222,5 +228,5 @@ def process_message(message):
             ) * 1000
 
             processing_time.record(
-                elapsed
+                elapsed, metric_attributes()
             )

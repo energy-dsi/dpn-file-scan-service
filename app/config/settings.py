@@ -3,10 +3,21 @@ Application settings.
 """
 
 import os
+import re
+import socket
 
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def _strip_pod_suffix(name: str) -> str:
+    """
+    Drop the generated suffix from a pod name: the Deployment form
+    "-<replicaset-hash>-<pod-id>" or the StatefulSet ordinal "-<n>".
+    """
+
+    return re.sub(r"(-[a-z0-9]{6,10}-[a-z0-9]{5}|-\d+)$", "", name) or name
 
 
 class Settings:
@@ -94,6 +105,15 @@ class Settings:
 
     OTEL_SERVICE_VERSION = os.getenv("SERVICE_VERSION", "1.0.0")
 
+    # Component name used in logs, metrics and traces: the Kubernetes pod name
+    # (HOSTNAME) without its replica suffix, e.g.
+    # "dpn-file-scan-service-7c9d8b6f5-x2k4q" -> "dpn-file-scan-service".
+    COMPONENT_NAME = _strip_pod_suffix(
+        os.getenv("HOSTNAME")
+        or socket.gethostname()
+        or "file-scan-service"
+    )
+
     ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 
     TESTING = os.getenv("TESTING", "false").lower() == "true"
@@ -116,6 +136,10 @@ class Settings:
     DEST_STORAGE_ACCOUNT = os.getenv("DEST_STORAGE_ACCOUNT")
 
     DEST_CONTAINER = os.getenv("DEST_CONTAINER")
+
+    QUARANTINE_STORAGE_ACCOUNT=os.getenv("QUARANTINE_STORAGE_ACCOUNT")
+    
+    QUARANTINE_CONTAINER=os.getenv("QUARANTINE_CONTAINER")
     
     AWS_REGION = os.getenv("AWS_REGION", "eu-west-2")
 

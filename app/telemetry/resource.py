@@ -8,6 +8,6 @@ resource = Resource.create(
         "deployment.environment": Settings.ENVIRONMENT,
         "telemetry.sdk.name": "opentelemetry",
         "telemetry.sdk.language": "python",
-        "component": "file-scan-service",
+        "component": Settings.COMPONENT_NAME,
     }
 )

@@ -36,7 +36,7 @@ def get_client():
                 transport_type=TransportType.AmqpOverWebsocket,
             )
 
-            logger.info("Service Bus client created.")
+            logger.info("Service Bus client created.", extra={"event": "servicebus_client_created"})
 
             return client
 
@@ -46,7 +46,7 @@ def get_client():
 
             span.set_status(Status(StatusCode.ERROR))
 
-            logger.error("Service Bus client creation failed.")
+            logger.error("Service Bus client creation failed.", extra={"event": "servicebus_client_failed"})
 
             raise
 
@@ -77,7 +77,7 @@ def get_receiver():
 
             span.set_status(Status(StatusCode.ERROR))
 
-            logger.error("Service Bus receiver creation failed.")
+            logger.error("Service Bus receiver creation failed.", extra={"event": "servicebus_receiver_failed"})
 
             raise
 
@@ -101,7 +101,7 @@ def send_message(payload):
 
                 sender.send_messages(ServiceBusMessage(json.dumps(payload)))
 
-        logger.info("Message sent.")
+        logger.info("Message sent.", extra={"event": "message_sent"})
 
 
 def peek_messages(max_count=20):

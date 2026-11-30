@@ -36,7 +36,7 @@ def read_secret(path: str) -> str:
 
             span.set_status(Status(StatusCode.ERROR))
 
-            logger.exception("Secret file not found.")
+            logger.exception("Secret file not found.", extra={"event": "secret_file_missing"})
 
             raise RuntimeError(f"Secret file not found: {path}") from ex
 
@@ -60,7 +60,7 @@ def get_credential():
                 client_secret=client_secret,
             )
 
-            logger.info("Azure credential created.")
+            logger.info("Azure credential created.", extra={"event": "credential_created"})
 
             return credential
 
@@ -70,6 +70,6 @@ def get_credential():
 
             span.set_status(Status(StatusCode.ERROR))
 
-            logger.exception("Credential creation failed.")
+            logger.exception("Credential creation failed.", extra={"event": "credential_failed"})
 
             raise
