@@ -29,7 +29,7 @@ def get_blob_service(account_name):
                 account_url=account_url, credential=get_credential()
             )
 
-            logger.info("BlobServiceClient created.", extra={"event": "blob_client_created"})
+            logger.info("BlobServiceClient created.")
 
             return client
 
@@ -39,7 +39,7 @@ def get_blob_service(account_name):
 
             span.set_status(Status(StatusCode.ERROR))
 
-            logger.error("BlobServiceClient creation failed.", extra={"event": "blob_client_failed"})
+            logger.error("BlobServiceClient creation failed.")
 
             raise
 
@@ -69,6 +69,6 @@ def list_blobs(container_name):
                 }
             )
 
-        logger.info("Listed %s blobs.", len(files), extra={"event": "blobs_listed"})
+        logger.info("Listed %s blobs.", len(files))
 
         return files

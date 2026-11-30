@@ -24,13 +24,11 @@ def get_queue_url():
     sqs = get_sqs()
 
     logger.info(
-        f"SQS Queue = {Settings.SQS_QUEUE}",
-        extra={"event": "sqs_queue_configured"},
+        f"SQS Queue = {Settings.SQS_QUEUE}"
     )
 
     logger.info(
-        f"SQS Endpoint = {Settings.SQS_ENDPOINT}",
-        extra={"event": "sqs_endpoint_configured"},
+        f"SQS Endpoint = {Settings.SQS_ENDPOINT}"
     )
     
     response = sqs.get_queue_url(

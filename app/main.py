@@ -16,7 +16,7 @@ from app.providers.aws.listener import start_aws_listener
 # Initialize OpenTelemetry
 import app.telemetry  # noqa: F401
 
-from app.telemetry import logger, seed_counters
+from app.telemetry import logger
 from app.telemetry.configure import configure_telemetry
 from app.telemetry.heartbeat import start_heartbeat
 
@@ -30,10 +30,9 @@ async def lifespan(_app):
     cloud provider.
     """
     configure_telemetry()
-    seed_counters()
-    start_heartbeat(interval=900)
+    start_heartbeat(interval=60)
 
-    logger.info("Starting File Scan Service. Provider=%s", Settings.CLOUD_PROVIDER_TYPE, extra={"event": "service_starting"})
+    logger.info("Starting File Scan Service. Provider=%s", Settings.CLOUD_PROVIDER_TYPE)
 
     if Settings.CLOUD_PROVIDER_TYPE == "AZURE":
 
@@ -43,11 +42,11 @@ async def lifespan(_app):
 
         listener_thread.start()
 
-        logger.info("Azure Service Bus listener started.", extra={"event": "listener_started"})
+        logger.info("Azure Service Bus listener started.")
 
     elif Settings.CLOUD_PROVIDER_TYPE == "AWS":
 
-        logger.info("Starting AWS processor.", extra={"event": "aws_processor_starting"})
+        logger.info("Starting AWS processor.")
 
         # pylint: disable=import-outside-toplevel,import-error,no-name-in-module
         listener_thread = threading.Thread(
@@ -55,11 +54,11 @@ async def lifespan(_app):
         )
 
         listener_thread.start()
-        logger.info("AWS SQS listener started.", extra={"event": "listener_started"})
+        logger.info("AWS SQS listener started.")
 
     elif Settings.CLOUD_PROVIDER_TYPE == "GCP":
 
-        logger.info("Starting GCP processor.", extra={"event": "gcp_processor_starting"})
+        logger.info("Starting GCP processor.")
 
         # pylint: disable=import-outside-toplevel,import-error,no-name-in-module
         from app.providers.gcp.processor import process
@@ -68,7 +67,7 @@ async def lifespan(_app):
 
     else:
 
-        logger.error("Unsupported cloud provider: %s", Settings.CLOUD_PROVIDER_TYPE, extra={"event": "provider_unsupported"})
+        logger.error("Unsupported cloud provider: %s", Settings.CLOUD_PROVIDER_TYPE)
 
         raise ValueError(
             f"Unsupported cloud provider: {Settings.CLOUD_PROVIDER_TYPE}"
@@ -76,7 +75,7 @@ async def lifespan(_app):
 
     yield
 
-    logger.info("Stopping File Scan Service.", extra={"event": "service_stopping"})
+    logger.info("Stopping File Scan Service.")
 
 
 app = FastAPI(title="File Scan App", version="1.0.0", lifespan=lifespan)
